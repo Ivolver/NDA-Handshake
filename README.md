@@ -87,6 +87,9 @@ authority to say so. That is the only approval. From then on:
 - The result email says the NDA has been executed, and the NDA document
   carries both signatures. Each is simply "/s/" and the company's legal
   name, with the person and date of that company's confirmation beneath.
+  Above each one, the document shows the confirming person's name in a
+  script typeface. That is for appearance only: nobody signed by hand, and
+  the mark and the lines beneath it are what count.
 - The confirmation covers the positions in the file on the day it was
   given. Change a position and it has to be given again.
 

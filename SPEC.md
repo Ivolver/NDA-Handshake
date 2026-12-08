@@ -290,7 +290,10 @@ words. If none applies, the field reads "None."
   above. The Effective Date is the date the NDA is executed. Each
   company's signature line carries the mark it adopted in its
   confirmation, "/s/" and its legal name, with the person and date of the
-  confirmation beneath.
+  confirmation beneath. Software may also show the name of the person who
+  gave the confirmation in a script typeface above the mark. That is
+  presentation only. It is not part of the mark and changes nothing about
+  how the NDA was executed.
 - **Confidentiality of the completed Cover Page.** Under the form, the
   information on a completed Cover Page is itself Confidential Information.
   A company may publish its own `nda-handshake.md`, but not a completed

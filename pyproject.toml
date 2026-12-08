@@ -1,6 +1,6 @@
 [project]
 name = "nda-handshake"
-version = "0.15.1"
+version = "0.16.0"
 description = "Put a standard mutual NDA in place by a sealed exchange of three emails."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -9,6 +9,7 @@ dependencies = [
     "mcp>=2.3",
     "pyyaml>=6.0",
     "python-docx>=1.1",
+    "pillow>=10.0",
 ]
 
 [tool.uv]

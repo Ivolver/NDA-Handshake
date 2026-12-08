@@ -11,10 +11,17 @@ anything. Each company is shown with the electronic execution statement it
 adopted as its signature in its standing confirmation. An ordinary draft,
 made with no handshake, gets signature lines for people instead.
 
-Requires python-docx (pip install python-docx).
+Above each company's mark, an executed NDA shows the name of the person
+who gave that company's confirmation, drawn in a script typeface. This is
+presentation only. The mark the company adopted stays as it is, and the
+line beneath still says who gave the confirmation and when.
+
+Requires python-docx (pip install python-docx). The script name also needs
+Pillow (pip install pillow); without it the document is made without one.
 """
 import argparse
 import datetime
+import io
 import json
 import os
 import re
@@ -154,6 +161,63 @@ def party_line(p):
 
 NOT_EXECUTED = "Not executed. This copy was made outside a completed handshake."
 
+# The typeface a confirming person's name is drawn in above the company's
+# mark. Allura, under the SIL Open Font License: see forms/signature/OFL.txt.
+SCRIPT_FONT = os.path.join(HERE, "forms", "signature", "Allura-Regular.ttf")
+SCRIPT_COVERAGE = os.path.join(HERE, "forms", "signature", "coverage.json")
+SCRIPT_INK = (27, 42, 94)        # dark blue-black, like pen ink
+SCRIPT_HEIGHT = 0.46             # inches on the page
+SCRIPT_MAX_WIDTH = 2.85          # inches: stays inside its column
+
+
+def confirming_name(confirmed_by):
+    """The person's name from "Name, Title", as it was typed at confirmation."""
+    name = " ".join((confirmed_by or "").split(",")[0].split())
+    return name if 0 < len(name) <= 60 else ""
+
+
+def _script_can_draw(text):
+    """True if the script typeface has every character in the text."""
+    try:
+        with open(SCRIPT_COVERAGE, encoding="utf-8") as f:
+            ranges = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return all(any(lo <= ord(ch) <= hi for lo, hi in ranges) for ch in text)
+
+
+def script_name_image(name):
+    """The name drawn in the script typeface: PNG bytes and its size in
+    inches, or None when it cannot be drawn.
+
+    It cannot be drawn when there is no name, when the name uses a
+    character the typeface lacks (another alphabet, for example), or when
+    Pillow is not installed. The document is then made exactly as before,
+    with the company's mark alone.
+    """
+    if not name or not _script_can_draw(name):
+        return None
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        font = ImageFont.truetype(SCRIPT_FONT, 200)
+    except (ImportError, OSError):
+        return None
+    left, top, right, bottom = font.getbbox(name)
+    pad = 24
+    width, height = right - left + 2 * pad, bottom - top + 2 * pad
+    if width <= 2 * pad or height <= 2 * pad:
+        return None
+    image = Image.new("RGBA", (width, height), (255, 255, 255, 0))
+    ImageDraw.Draw(image).text((pad - left, pad - top), name, font=font,
+                               fill=SCRIPT_INK + (255,))
+    out = io.BytesIO()
+    image.save(out, format="PNG", optimize=True)
+    tall = SCRIPT_HEIGHT
+    wide = tall * width / height
+    if wide > SCRIPT_MAX_WIDTH:
+        tall, wide = tall * SCRIPT_MAX_WIDTH / wide, SCRIPT_MAX_WIDTH
+    return out.getvalue(), wide, tall
+
 
 def execution_lines(party, mark, by_hand=False):
     """The five lines under a party's name.
@@ -196,11 +260,18 @@ def signature_block(doc, parties, signing=None, by_hand=False):
     grey = RGBColor(0x55, 0x55, 0x55)
     lines = [execution_lines(p, (signing or {}).get(p["legal_name"]), by_hand)
              for p in parties]
+    # For an executed NDA, the confirming person's name in script, above
+    # the company's mark. Never on a draft or an unexecuted copy.
+    names = [None if by_hand else script_name_image(confirming_name(
+        ((signing or {}).get(p["legal_name"]) or {}).get("confirmed_by")))
+        for p in parties]
+    scripted = any(names)
     rows = [
         ([f"PARTY {i}" for i in (1, 2)], dict(size=8.5, color=grey)),
         ([p["legal_name"].upper() for p in parties], dict(bold=True)),
         ([party_line(p) for p in parties], dict(size=9.5)),
-        ([column[0] for column in lines], dict(before=12)),
+    ] + ([(names, dict(before=10, picture=True))] if scripted else []) + [
+        ([column[0] for column in lines], dict(before=2 if scripted else 12)),
     ] + [([column[i] for column in lines], {}) for i in range(1, 5)]
     table = doc.add_table(rows=0, cols=2)
     for index, (texts, fmt) in enumerate(rows):
@@ -210,6 +281,12 @@ def signature_block(doc, parties, signing=None, by_hand=False):
             para = tight(cell.paragraphs[0], before=fmt.get("before", 0))
             # Keep the whole block on one page.
             para.paragraph_format.keep_with_next = index < len(rows) - 1
+            if fmt.get("picture"):
+                if text:
+                    png, wide, tall = text
+                    para.add_run().add_picture(io.BytesIO(png), width=Inches(wide),
+                                               height=Inches(tall))
+                continue
             run = para.add_run(text)
             run.bold = fmt.get("bold", False)
             if "size" in fmt:

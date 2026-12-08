@@ -7,13 +7,13 @@
     "url": "https://github.com/Ivolver/NDA-Handshake",
     "source": "github"
   },
-  "version": "0.15.1",
+  "version": "0.16.0",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/Ivolver/NDA-Handshake/releases/download/v0.15.1/nda-handshake-0.15.1.mcpb",
-      "version": "0.15.1",
-      "fileSha256": "2e1552bc79127f24ec95ec735dc825489bfc359358f905b5845f4f5bb0d93a23",
+      "identifier": "https://github.com/Ivolver/NDA-Handshake/releases/download/v0.16.0/nda-handshake-0.16.0.mcpb",
+      "version": "0.16.0",
+      "fileSha256": "3f7bb71d18eb38a875b641536bfc93772a95cef03e483a106228f6f930205308",
       "transport": {
         "type": "stdio"
       },

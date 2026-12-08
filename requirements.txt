@@ -3,5 +3,7 @@
 mcp>=2.3
 pyyaml>=6.0
 python-docx>=1.1
+# Draws the confirming person's name in script on an executed NDA.
+pillow>=10.0
 # Optional: also checks every example and result against the schemas.
 jsonschema>=4.0
