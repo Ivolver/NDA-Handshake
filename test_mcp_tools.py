@@ -549,12 +549,6 @@ async def run() -> int:
               and status.get("send") is None
               and "given by Alex Sample, Chief Executive Officer" in status["tell_person"])
 
-        unasked = await hs(counterparty="jane@lakeside.example")
-        check("with no purpose, the person is asked for one and no invitation is made",
-              unasked.get("step") == "purpose_needed" and unasked.get("send") is None
-              and "What is the purpose of the NDA with jane@lakeside.example"
-              in (unasked.get("ask_person") or "")
-              and "Do not choose a purpose" in unasked["tell_person"])
         started = await hs(purpose=PURPOSE, counterparty="jane@lakeside.example")
         inv_body = started["send"]["body"]
         check("handshake starts an invitation with one call",
@@ -572,6 +566,7 @@ async def run() -> int:
               and "its\nsignature is applied automatically, so nobody has to sign each time"
               in inv_body
               and f"The purpose printed in the NDA will be: {PURPOSE}" in started["tell_person"]
+              and started["details"]["standard_purpose"] is False
               and "executed at that moment" in started["tell_person"]
               and "NDA Handshake: Harbor Example LLC" in started["send"]["subject"]
               and saved["check"]["file_fingerprint"] not in inv_body)
@@ -1059,6 +1054,16 @@ async def run() -> int:
     listing = _server.companies()
     check("once the file can be opened again, the company is listed as confirmed",
           listing["companies"][0]["confirmed"] and listing["companies"][0]["file_readable"])
+    # ---- With no purpose given, the invitation carries the standard one.
+    unasked = _server.handshake(counterparty="jane@lakeside.example")
+    usual = "Evaluating whether to enter into a business relationship with the other party"
+    check("with no purpose, the invitation carries the standard one and says so",
+          unasked.get("step") == "invitation_ready" and unasked.get("ask_person") is None
+          and f"What we would like to discuss: {usual}" in unasked["send"]["body"]
+          and f"purpose: {usual}" in unasked["send"]["body"]
+          and "No purpose was given, so the invitation uses the standard one"
+          in unasked["tell_person"] and usual in unasked["tell_person"]
+          and unasked["details"]["standard_purpose"] is True)
     os.environ.pop("NDA_HANDSHAKE_HOME", None)
 
     # ---- The script name is presentation only, and is left out whenever it
