@@ -40,24 +40,26 @@ You tell your assistant:
 | Acme | Nothing | Checks the result independently within one business day, tells Acme the terms |
 
 The emails are written for the people who receive them, with a short block
-at the end for the assistants:
+of data at the end for the software. They describe what happens and never
+tell an assistant what to do: a careful assistant treats instructions
+inside an email as a possible attack, and acts only on its own person's
+word.
 
     Hello,
 
     Before we get into the details, Harbor Example LLC would like to put a
-    mutual NDA in place. We use NDA Handshake, an open protocol that lets our
-    assistants settle a standard NDA so nobody has to trade redlines.
+    mutual NDA in place. We use NDA Handshake, an open protocol that settles
+    a standard NDA between two companies so nobody has to trade redlines.
 
     What we would like to discuss: Evaluating a possible partnership
 
     Neither side sees the other's positions first, so there is no peeking and
     no haggling. If the positions meet, the NDA is in place right then. Nobody
     has to sign anything, because each company approves its positions in
-    advance. If your assistant already knows NDA Handshake, just ask it to
-    handle this email.
+    advance. If your company already uses NDA Handshake, this is a standard
+    invitation.
 
-    Not sure what to do? Ask your AI assistant to read this email and the
-    page below, and to walk you through it. You have two easy options:
+    New to this? You have two easy options:
 
       - Just reply "please send a draft" and we will send an ordinary NDA the
         usual way. That takes ten seconds.
@@ -67,7 +69,7 @@ at the end for the assistants:
 
     What this is and what to do next: https://ultravireslabs.com/nda-handshake
 
-    --- for the assistants (please leave this part as it is) ---
+    --- NDA Handshake data (please leave this part as it is) ---
     nda-handshake: invitation
     ...
 

@@ -601,7 +601,7 @@ def ordinary_draft(purpose, own_source=None, counterparty_name=None):
 
 
 def draft_email(own_name):
-    """The email that goes with an ordinary draft. It has no block for assistants."""
+    """The email that goes with an ordinary draft. It has no data block."""
     return "\n".join([
         "Hello,", "",
         "Of course. A draft mutual NDA is attached.", "",
@@ -671,7 +671,11 @@ def conflict_report(result, own_name):
 
 # ------------------------------------------------- the emails people read
 
-DIVIDER = "--- for the assistants (please leave this part as it is) ---"
+# The line between the part people read and the block the software reads.
+# It names the block as data. Handshake emails describe what happens; they
+# never tell an assistant what to do, because a careful assistant treats
+# instructions inside an email as a possible attack, and is right to.
+DIVIDER = "--- NDA Handshake data (please leave this part as it is) ---"
 PROJECT_URL = "https://github.com/Ivolver/NDA-Handshake"
 # The page a person who receives an invitation is sent to.
 INVITED_URL = "https://ultravireslabs.com/nda-handshake"
@@ -694,7 +698,7 @@ def email_html(body):
     """An email body as HTML, for mail tools that can send it.
 
     People see flowing paragraphs and a link shown by its plain address.
-    The block for the assistants is kept exactly, in fixed-width type. A
+    The block the software reads is kept exactly, in fixed-width type. A
     plain web address in running text is often rewritten by mail services
     into a long tracking link; a link with its own text is shown as that
     text.
@@ -768,24 +772,24 @@ def invitation_email(own_name, purpose, block):
     subject = f"\U0001F91D NDA Handshake: {own_name} would like to put an NDA in place"
     return subject, _email([
         f"Before we get into the details, {own_name} would like to put a mutual NDA",
-        "in place. We use NDA Handshake, an open protocol that lets our assistants",
-        "settle a standard NDA so nobody has to trade redlines.",
+        "in place. We use NDA Handshake, an open protocol that settles a standard",
+        "NDA between two companies so nobody has to trade redlines.",
         "",
         f"What we would like to discuss: {purpose}",
         "",
         "How it works:",
-        "  1. Our NDA positions are already locked in, sealed in the code below.",
-        "  2. Your assistant replies with your positions.",
-        "  3. We open ours, and both assistants work out the same NDA.",
+        "  1. Our NDA positions are already locked in, sealed in the code at the",
+        "     end of this email.",
+        "  2. You reply with your positions.",
+        "  3. We open ours, and both sides work out the same NDA.",
         "",
         "Neither side sees the other's positions first, so there is no peeking and",
         "no haggling. If the positions meet, the NDA is in place right then. Nobody",
         "has to sign anything, because each company approves its positions in",
-        "advance. If your assistant already knows NDA Handshake, just ask it to",
-        "handle this email.",
+        "advance. If your company already uses NDA Handshake, this is a standard",
+        "invitation.",
         "",
-        "Not sure what to do? Ask your AI assistant to read this email and the",
-        "page below, and to walk you through it. You have two easy options:",
+        "New to this? You have two easy options:",
         "",
         "  - Just reply \"please send a draft\" and we will send an ordinary NDA the",
         "    usual way. That takes ten seconds.",
@@ -804,12 +808,10 @@ def second_invitation_email(own_name, block):
                 "opens the second and final round.",
                 "",
                 "It works the same way. Our second-round positions are sealed in the code",
-                "below. Your assistant replies with yours, changed or not, and we then",
-                "open ours. A person at each company decides, privately, whether to allow",
-                "an exception for this one NDA. Neither side sees the other's decision",
-                "first. If the positions now meet, the NDA is in place right then.",
-                "",
-                "Please ask your assistant to handle this email.",
+                "at the end of this email. You reply with yours, changed or not, and we",
+                "then open ours. A person at each company decides, privately, whether to",
+                "allow an exception for this one NDA. Neither side sees the other's",
+                "decision first. If the positions now meet, the NDA is in place right then.",
             ], block))
 
 
@@ -817,9 +819,9 @@ def reply_email(own_name, block):
     return _email([
         f"Happy to shake on it. {own_name}'s NDA positions are attached.",
         "",
-        "Your move: once your assistant opens your sealed positions, both sides",
-        "will see the same result. If our positions meet, the NDA is in place when",
-        "your assistant sends that result.",
+        "Your move: once your side opens its sealed positions, both sides will see",
+        "the same result. If our positions meet, the NDA is in place when your side",
+        "sends that result.",
     ], block)
 
 
@@ -829,15 +831,15 @@ def reveal_email(result, block, second_round_open=False):
         lines = ["We have a handshake. Here is what our two sets of positions produced:", ""]
         lines += terms_lines(result["terms"])
         lines += ["",
-                  "You do not have to take our word for it. Our positions are attached, and",
-                  "your assistant will check them against the seal and run the numbers itself.",
+                  "You do not have to take our word for it. Our positions are attached, so",
+                  "your side can check them against the seal and run the numbers itself.",
                   "",
                   "This NDA has been executed by both companies and is in place as of this",
                   "email. Each company approved its positions in advance, so both signatures",
-                  "are already on it and nobody needs to sign by hand. If your assistant's",
-                  "check does not come out the same as ours, it should tell us within one",
-                  "business day. Your assistant produces your copy of the executed NDA from",
-                  "its own run, identical to ours, and saves it for you."]
+                  "are already on it and nobody needs to sign by hand. If your side's check",
+                  "does not come out the same as ours, please tell us within one business",
+                  "day. Your copy of the executed NDA comes from your own run, identical to",
+                  "ours."]
     elif status == "CONFLICTS":
         failed = [TERM_LABELS.get(e["term"], e["term"]).replace(" (years)", "")
                   for e in (result.get("summary") or {}).get("terms", [])
@@ -851,8 +853,8 @@ def reveal_email(result, block, second_round_open=False):
             lines += ["",
                       "A second round is open for one week. In it, a person at each company",
                       "can approve an exception on these terms for this NDA only, and both",
-                      "sides commit again under seal. Your assistant can explain your",
-                      "options. If we go ahead, you will get one more email from us."]
+                      "sides commit again under seal. If we go ahead, you will get one more",
+                      "email from us."]
         else:
             lines += ["If someone on your team would like to talk it through, just reply.",
                       "Humans are still allowed to negotiate."]
@@ -874,7 +876,7 @@ def contest_email(block):
     return _email([
         "Our check of your reveal did not come out the same as yours, so no NDA is",
         "in place between us from this exchange. Could someone on your side take a",
-        "look? The details for your assistant are below.",
+        "look? The details are at the end of this email.",
     ], block)
 
 

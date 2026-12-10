@@ -558,7 +558,8 @@ async def run() -> int:
               and inv_body.startswith("Hello,")
               and f"What we would like to discuss: {PURPOSE}" in inv_body
               and inv_body.rstrip().splitlines()[-5].startswith("nda-handshake:")
-              and "Ask your AI assistant to read this email" in inv_body
+              and "--- NDA Handshake data (please leave this part as it is) ---" in inv_body
+              and "this is a standard\ninvitation" in inv_body
               and "You have two easy options:" in inv_body
               and "please send a draft" in inv_body
               and "https://ultravireslabs.com/nda-handshake" in inv_body
@@ -615,7 +616,7 @@ async def run() -> int:
               and len(revealed["send"]["attach"]) == 1
               and revealed["send"]["attach"][0].endswith("nda-handshake.md")
               and "attach_if_possible" not in revealed["send"]
-              and "produces your copy of the executed NDA" in revealed["send"]["body"]
+              and "Your copy of the executed NDA comes from your own run" in revealed["send"]["body"]
               and os.path.isfile(d.get("document") or "")
               and d["deal_folder"].startswith(os.path.join(storage, "deals")))
         check("the person is told the terms in plain words",
@@ -1057,6 +1058,36 @@ async def run() -> int:
           _cover.script_name_image("\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432") is None
           and _cover.script_name_image("\u5c71\u7530 \u592a\u90ce") is None
           and _cover.script_name_image("") is None)
+
+    # ---- Handshake emails describe what happens. They never speak to an
+    # assistant or tell the reader to instruct one: a careful assistant
+    # treats instructions inside an email as a possible attack.
+    import match as _match
+    agreed_result = _match.run_match(
+        _FileText(open(os.path.join(EXAMPLES, "harbor-fictional", "nda-handshake.md"),
+                       encoding="utf-8").read()),
+        _FileText(open(os.path.join(EXAMPLES, "lakeside-fictional", "nda-handshake.md"),
+                       encoding="utf-8").read()), "Evaluating a possible partnership")
+    missed = {"status": "CONFLICTS", "summary": {"terms": [
+        {"term": "governing_law", "outcome": "CONFLICT"}]}}
+    bodies = [
+        _sealed.invitation_email("Harbor Example LLC", "A purpose", "nda-handshake: invitation")[1],
+        _sealed.second_invitation_email("Harbor Example LLC", "nda-handshake: invitation")[1],
+        _sealed.reply_email("Lakeside Example LLC", "nda-handshake: reply"),
+        _sealed.reveal_email(agreed_result, "nda-handshake: reveal"),
+        _sealed.reveal_email(missed, "nda-handshake: reveal"),
+        _sealed.reveal_email(missed, "nda-handshake: reveal", second_round_open=True),
+        _sealed.reveal_email({"status": "OUT_OF_PROTOCOL"}, "nda-handshake: reveal"),
+        _sealed.contest_email("nda-handshake: contest"),
+    ]
+    spoken = [b.partition(_sealed.DIVIDER) for b in bodies]
+    check("every handshake email marks its block as data, and none speaks to an assistant",
+          all(found and block.strip().startswith("nda-handshake:")
+              for _, found, block in spoken)
+          and not any(word in human.lower() for human, _, _ in spoken
+                      for word in ("assistant", "your ai", "agent", "instruction"))
+          and "assistant" not in _sealed.DIVIDER.lower(),
+          next((human[:160] for human, _, _ in spoken if "assistant" in human.lower()), ""))
 
     shutil.rmtree(test_home, ignore_errors=True)
 
