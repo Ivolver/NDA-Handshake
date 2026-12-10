@@ -1064,6 +1064,26 @@ async def run() -> int:
           and "No purpose was given, so the invitation uses the standard one"
           in unasked["tell_person"] and usual in unasked["tell_person"]
           and unasked["details"]["standard_purpose"] is True)
+    # ---- A confirmation on file under an earlier wording is still valid,
+    # and the person is told plainly that the current wording is not yet given.
+    before = _server.confirm()
+    check("showing the confirmation says when the one on file is under an earlier wording",
+          before["step"] == "confirmation_shown"
+          and "under an earlier wording of this text" in before["tell_person"]
+          and "has NOT been given" in before["tell_person"]
+          and "keep the earlier signature" in before["tell_person"]
+          and "name of the person giving this Confirmation" in before["tell_person"])
+    check("the status says so too",
+          "given under an earlier wording" in _server.handshake()["tell_person"])
+    _server.confirm(typed_name="Alex Sample", title="Chief Executive Officer")
+    after = _server.confirm()
+    report = _server.check_file(file_path=blocked_file)["confirmation"]
+    check("once given again, the confirmation is under the current wording",
+          "under this same text" in after["tell_person"]
+          and "earlier wording" not in after["tell_person"]
+          and report["earlier_text"] is False
+          and report["given_under"] == report["text_fingerprint"]
+          and "earlier wording" not in _server.handshake()["tell_person"])
     os.environ.pop("NDA_HANDSHAKE_HOME", None)
 
     # ---- The script name is presentation only, and is left out whenever it

@@ -862,6 +862,12 @@ def check_file(path):
             "date": (confirmation or {}).get("date"),
             "sent_from": (confirmation or {}).get("sent_from"),
             "text_fingerprint": confirmation_text_fingerprint(),
+            # The text the confirmation on file was given under, and whether
+            # that is an earlier wording than the current one. An earlier one
+            # is still valid, but adopted the earlier signature.
+            "given_under": (confirmation or {}).get("text"),
+            "earlier_text": bool(confirmation) and (confirmation or {}).get("text")
+            in EARLIER_CONFIRMATION_TEXTS,
             "positions_fingerprint": positions_fingerprint(data),
             "problems": confirmation_problems,
         },

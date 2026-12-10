@@ -480,8 +480,18 @@ def confirm(typed_name: str = "", title: str = "", sent_from: str = "",
         if not (typed_name or title):
             sealed._write_private(_pending_path(), shown)
             tell = (
-                (f"{name} already has a confirmation on file, given by "
-                 f"{state['confirmed_by']} on {state['date']}. Giving it again replaces it.\n\n"
+                (f"{name} has a confirmation on file, given by {state['confirmed_by']} on "
+                 f"{state['date']}, but under an earlier wording of this text. It is still "
+                 "valid. The text below is the current wording, and it has NOT been given "
+                 "yet. It differs in section 6: the company's signature is now the name of "
+                 "the person giving the confirmation, where the earlier wording made it "
+                 f"\"/s/\" and the company's legal name. Until it is given again, {name}'s "
+                 "NDAs keep the earlier signature. Giving it again replaces the earlier "
+                 "one.\n\n"
+                 if state["confirmed"] and state.get("earlier_text") else
+                 f"{name} already has a confirmation on file, given by "
+                 f"{state['confirmed_by']} on {state['date']}, under this same text. Giving "
+                 "it again replaces it.\n\n"
                  if state["confirmed"] else "")
                 + f"This is the confirmation for {name}. Please read all of it.\n\n"
                 + match_confirmation_text()
@@ -1133,6 +1143,11 @@ def _handshake(message_text: str = "", attachment_content: str = "",
                          "handshake if the NDA is still wanted.")
             tell += (f" Confirmation on file: given by {conf['confirmed_by']} on "
                      f"{conf['date']}; handshake emails go out from {conf['sent_from']}.")
+            if conf.get("earlier_text"):
+                tell += (" It was given under an earlier wording, which is still valid. Its "
+                         "NDAs show the earlier signature, \"/s/\" and the company's legal "
+                         "name, until the confirmation is given again under the current "
+                         "wording: call confirm to show it.")
             return out("status", tell, confirmation=conf,
                        how_to_start="To start one, call handshake with purpose (one line on "
                                     "why the companies are talking) and counterparty.",
