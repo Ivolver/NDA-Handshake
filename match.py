@@ -471,12 +471,21 @@ def confirmation_text():
 
 
 # Earlier wordings of the confirmation text that are still honored. A
-# confirmation given under one of them stays valid: the only difference is
-# that the earlier text also said a copy of each agreement would be sent to
-# the company's notices address.
+# confirmation given under one of them stays valid. The first also said a
+# copy of each agreement would be sent to the company's notices address.
+# Both made the company's signature "/s/" and its legal name; the current
+# text makes it the name of the person who gave the confirmation.
 EARLIER_CONFIRMATION_TEXTS = {
     "1ef05804d30038833d80240c40636c41f2e207cd87526e919a93ea4150e6e096",
+    "8d77b7df19f0f72c8227ca1dbb0b6d8d0a1996b217881c4b0f70418812bac580",
 }
+
+
+def signature_mark(text_fingerprint):
+    """Which signature a confirmation adopted: "company" for the earlier
+    texts ("/s/" and the company's legal name), "person" for the current
+    one (the confirming person's name)."""
+    return "company" if text_fingerprint in EARLIER_CONFIRMATION_TEXTS else "person"
 
 
 def confirmation_text_fingerprint():
@@ -985,7 +994,8 @@ def run_match(file_a, file_b, purpose, entity_a=None, entity_b=None,
             "confirmed": found is not None,
             "confirmed_by": (found or {}).get("confirmed_by"),
             "date": (found or {}).get("date"),
-            "sent_from": (found or {}).get("sent_from")})
+            "sent_from": (found or {}).get("sent_from"),
+            "text": (found or {}).get("text")})
         if second_round:
             used = exceptions.get(label)
             confirmations[-1]["exception"] = used and {

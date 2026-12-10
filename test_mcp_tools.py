@@ -549,6 +549,12 @@ async def run() -> int:
               and status.get("send") is None
               and "given by Alex Sample, Chief Executive Officer" in status["tell_person"])
 
+        unasked = await hs(counterparty="jane@lakeside.example")
+        check("with no purpose, the person is asked for one and no invitation is made",
+              unasked.get("step") == "purpose_needed" and unasked.get("send") is None
+              and "What is the purpose of the NDA with jane@lakeside.example"
+              in (unasked.get("ask_person") or "")
+              and "Do not choose a purpose" in unasked["tell_person"])
         started = await hs(purpose=PURPOSE, counterparty="jane@lakeside.example")
         inv_body = started["send"]["body"]
         check("handshake starts an invitation with one call",
@@ -559,11 +565,13 @@ async def run() -> int:
               and f"What we would like to discuss: {PURPOSE}" in inv_body
               and inv_body.rstrip().splitlines()[-5].startswith("nda-handshake:")
               and "--- NDA Handshake data (please leave this part as it is) ---" in inv_body
-              and "this is a standard\ninvitation" in inv_body
+              and "this is a standard invitation." in inv_body
               and "You have two easy options:" in inv_body
               and "please send a draft" in inv_body
               and "https://ultravireslabs.com/nda-handshake" in inv_body
-              and "Nobody\nhas to sign anything" in inv_body
+              and "its\nsignature is applied automatically, so nobody has to sign each time"
+              in inv_body
+              and f"The purpose printed in the NDA will be: {PURPOSE}" in started["tell_person"]
               and "executed at that moment" in started["tell_person"]
               and "NDA Handshake: Harbor Example LLC" in started["send"]["subject"]
               and saved["check"]["file_fingerprint"] not in inv_body)
@@ -580,7 +588,7 @@ async def run() -> int:
               asked.get("step") == "reply_needs_approval" and asked.get("send") is None
               and asked.get("ask_person") and PURPOSE in asked.get("tell_person", "")
               and "Harbor Example LLC invites" in asked["tell_person"]
-              and "Nobody signs" in asked["tell_person"])
+              and "nobody signs by hand" in asked["tell_person"])
         in_progress = (await hs())["details"]["exchanges"]
         check("asking does not record a reply",
               [e["role"] for e in in_progress] == ["inviter"]
@@ -631,14 +639,23 @@ async def run() -> int:
         executed_cells = "\n".join(c.text for tb in _docx.Document(d["document"]).tables
                                    for r in tb.rows for c in r.cells)
         check("the NDA carries both companies' signatures and no blank to sign",
-              "Signature:  /s/ Harbor Example LLC" in executed_cells
+              # Harbor confirmed under the current text: its signature is the
+              # confirming person's name, in a frame, with name and title beneath.
+              "Signed with NDA Handshake" in executed_cells
+              and d["terms_hash"][:12].upper() in executed_cells
+              and "Name:  Alex Sample" in executed_cells
+              and "Title:  Chief Executive Officer" in executed_cells
+              and f"Signed under its NDA Handshake Confirmation of {today}" in executed_cells
+              and "/s/ Harbor Example LLC" not in executed_cells
+              # Lakeside's confirmation is under an earlier text: it keeps
+              # the mark it adopted then.
               and "Signature:  /s/ Lakeside Example LLC" in executed_cells
               and "Applied under its NDA Handshake Confirmation" in executed_cells
               and "Confirmation given by:  Robin Sample, Managing Member, on 2026-11-02"
               in executed_cells
               and "____" not in executed_cells and "Not executed" not in executed_cells
               and os.path.isfile(os.path.join(d["deal_folder"], "handshake-record.json")))
-        check("above each mark, the confirming person's name is shown in script",
+        check("each company's confirming person's name is shown in script",
               len(_docx.Document(d["document"]).inline_shapes) == 2)
         check("the reveal email reads well for the other side's people",
               "We have a handshake." in revealed["send"]["body"]
@@ -811,9 +828,10 @@ async def run() -> int:
               and done["details"]["executed"] and done.get("ask_person") is None
               and "Governing law: California" in done["tell_person"])
         check("the document shows the exception beside the standing confirmation",
-              "Applied under its NDA Handshake Confirmation and a One-Deal Exception" in cells2
-              and "Exception approved by:  Alex Sample, Chief Executive Officer" in cells2
-              and cells2.count("One-Deal Exception approved by") == 1)
+              "Signed under its NDA Handshake Confirmation of " in cells2
+              and ", and a One-Deal Exception approved by Alex Sample, Chief Executive Officer on "
+              in cells2
+              and cells2.count("One-Deal Exception approved by") == 2)
         other_home()
         harbor_deal = open(done["send"]["attach"][0], encoding="utf-8").read()
         check("the other company's own run of the second round agrees",
@@ -1046,11 +1064,35 @@ async def run() -> int:
     # ---- The script name is presentation only, and is left out whenever it
     # cannot be drawn faithfully.
     import make_cover_page as _cover
+    import match as _match
     check("the script name is the person's name as typed, without the title",
           _cover.confirming_name("Alex Sample, Chief Executive Officer") == "Alex Sample"
           and _cover.confirming_name("Robin  Sample, Counsel, Policy") == "Robin Sample"
           and _cover.confirming_name("") == "" and _cover.confirming_name(None) == "")
     drawn = _cover.script_name_image("Jos\u00e9 \u00c5ngstr\u00f6m-M\u00fcller")
+    check("the title is everything after the name",
+          _cover.confirming_title("Alex Sample, Chief Executive Officer")
+          == "Chief Executive Officer"
+          and _cover.confirming_title("Robin Sample, Counsel, Policy") == "Counsel, Policy"
+          and _cover.confirming_title("Alex Sample") == "")
+    old_text = "8d77b7df19f0f72c8227ca1dbb0b6d8d0a1996b217881c4b0f70418812bac580"
+    now_text = _match.confirmation_text_fingerprint()
+    party = {"party": "Harbor Example LLC", "confirmed": True, "date": "2026-11-02",
+             "confirmed_by": "Alex Sample, Chief Executive Officer"}
+    marks = [_sealed.signing({"terms_hash": "ab" * 32, "confirmations": [dict(party, **more)]},
+                             "2026-12-10")["Harbor Example LLC"]
+             for more in ({"text": now_text}, {"text": old_text}, {})]
+    check("the signature a company adopted follows the text it confirmed",
+          now_text not in _match.EARLIER_CONFIRMATION_TEXTS
+          and old_text in _match.EARLIER_CONFIRMATION_TEXTS
+          and marks[0].get("mark") == "person" and marks[0]["id"] == "ABABABABABAB"
+          and "mark" not in marks[1] and "mark" not in marks[2])
+    unsigned = _cover.execution_lines(
+        {"legal_name": "Harbor Example LLC", "notice_email": "legal@harbor.example"},
+        dict(marks[0], confirmed_by="\u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432, CEO"))
+    check("a name that cannot be drawn in script still signs by name",
+          unsigned[0] == "Name:  \u0418\u0432\u0430\u043d \u041f\u0435\u0442\u0440\u043e\u0432"
+          and unsigned[1] == "Title:  CEO")
     check("a name with accents is drawn, and stays inside its column",
           bool(drawn) and drawn[0][:8] == b"\x89PNG\r\n\x1a\n"
           and drawn[1] <= _cover.SCRIPT_MAX_WIDTH and drawn[2] <= _cover.SCRIPT_HEIGHT)
@@ -1062,7 +1104,6 @@ async def run() -> int:
     # ---- Handshake emails describe what happens. They never speak to an
     # assistant or tell the reader to instruct one: a careful assistant
     # treats instructions inside an email as a possible attack.
-    import match as _match
     agreed_result = _match.run_match(
         _FileText(open(os.path.join(EXAMPLES, "harbor-fictional", "nda-handshake.md"),
                        encoding="utf-8").read()),

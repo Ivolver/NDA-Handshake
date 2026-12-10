@@ -266,6 +266,14 @@ with tempfile.TemporaryDirectory() as tmp:
     check("a confirmation given under the earlier text is still honored",
           check_file(FileText(harbor))["confirmation"]["ready"]
           and run_match(FileText(redone), FileText(lakeside), PURPOSE)["status"] == "AGREED")
+    middle = "8d77b7df19f0f72c8227ca1dbb0b6d8d0a1996b217881c4b0f70418812bac580"
+    check("a confirmation given under the text before this one is honored too",
+          middle != current
+          and check_file(FileText(harbor.replace(earlier, middle)))["confirmation"]["ready"])
+    check("the current text makes the confirming person's name the signature",
+          "adopts as its signature on each agreement the name of the person giving this "
+          "Confirmation" in open(os.path.join(
+              HERE, "forms", "confirmation", "confirmation.md"), encoding="utf-8").read())
     check("the current text no longer says a copy is sent to the notices address",
           "notices address" not in open(os.path.join(
               HERE, "forms", "confirmation", "confirmation.md"), encoding="utf-8").read()

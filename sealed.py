@@ -42,7 +42,7 @@ import secrets
 
 from match import (EMAIL, FileText, MatcherError, PROTOCOL_VERSIONS, check_file,
                    effective_positions, exception_options, fingerprint, load,
-                   open_term_groups, pick_entity, run_match)
+                   open_term_groups, pick_entity, run_match, signature_mark)
 from match import _read as _read_source
 
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -784,10 +784,10 @@ def invitation_email(own_name, purpose, block):
         "  3. We open ours, and both sides work out the same NDA.",
         "",
         "Neither side sees the other's positions first, so there is no peeking and",
-        "no haggling. If the positions meet, the NDA is in place right then. Nobody",
-        "has to sign anything, because each company approves its positions in",
-        "advance. If your company already uses NDA Handshake, this is a standard",
-        "invitation.",
+        "no haggling. If the positions meet, the NDA is in place right then. Each",
+        "company has authorized this in advance: when there is a match, its",
+        "signature is applied automatically, so nobody has to sign each time. If",
+        "your company already uses NDA Handshake, this is a standard invitation.",
         "",
         "New to this? You have two easy options:",
         "",
@@ -835,8 +835,8 @@ def reveal_email(result, block, second_round_open=False):
                   "your side can check them against the seal and run the numbers itself.",
                   "",
                   "This NDA has been executed by both companies and is in place as of this",
-                  "email. Each company approved its positions in advance, so both signatures",
-                  "are already on it and nobody needs to sign by hand. If your side's check",
+                  "email. Each company authorized this in advance, so both signatures have",
+                  "been applied and nobody needs to sign by hand. If your side's check",
                   "does not come out the same as ours, please tell us within one business",
                   "day. Your copy of the executed NDA comes from your own run, identical to",
                   "ours."]
@@ -938,6 +938,13 @@ def signing(result, executed):
             continue
         out[c["party"]] = {"date": executed, "confirmed_by": c["confirmed_by"],
                            "confirmation_date": c["date"]}
+        # A confirmation under the current text adopts the confirming
+        # person's name as the signature. Earlier texts adopted "/s/" and
+        # the company's legal name, and a record that does not say is one
+        # of those.
+        if c.get("text") and signature_mark(c["text"]) == "person":
+            out[c["party"]].update(mark="person",
+                                   id=(result.get("terms_hash") or "")[:12].upper())
         if c.get("exception"):
             out[c["party"]].update(exception_by=c["exception"]["approved_by"],
                                    exception_date=c["exception"]["date"])

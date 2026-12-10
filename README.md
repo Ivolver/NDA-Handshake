@@ -54,10 +54,10 @@ word.
     What we would like to discuss: Evaluating a possible partnership
 
     Neither side sees the other's positions first, so there is no peeking and
-    no haggling. If the positions meet, the NDA is in place right then. Nobody
-    has to sign anything, because each company approves its positions in
-    advance. If your company already uses NDA Handshake, this is a standard
-    invitation.
+    no haggling. If the positions meet, the NDA is in place right then. Each
+    company has authorized this in advance: when there is a match, its
+    signature is applied automatically, so nobody has to sign each time. If
+    your company already uses NDA Handshake, this is a standard invitation.
 
     New to this? You have two easy options:
 
@@ -87,11 +87,13 @@ authority to say so. That is the only approval. From then on:
   mismatch: an altered file, a different result, or an email that did not
   come from where the other company's file says it is sent from.
 - The result email says the NDA has been executed, and the NDA document
-  carries both signatures. Each is simply "/s/" and the company's legal
-  name, with the person and date of that company's confirmation beneath.
-  Above each one, the document shows the confirming person's name in a
-  script typeface. That is for appearance only: nobody signed by hand, and
-  the mark and the lines beneath it are what count.
+  carries both signatures. Each is the name of the person who gave that
+  company's confirmation, signing for the company. It is shown in a script
+  typeface inside a small frame, with that person's name, title and the
+  date of the confirmation beneath. Nobody signed by hand: the company
+  authorized its signature in advance, and it is applied when the
+  positions meet. A company confirmed under an earlier version keeps the
+  mark it adopted then, "/s/" and its legal name, until it confirms again.
 - The confirmation covers the positions in the file on the day it was
   given. Change a position and it has to be given again.
 

@@ -30,7 +30,7 @@ The person named in the confirmation block of a company's nda-handshake.md file 
    - **Altered file.** The preceding paragraph does not apply if the fingerprint the Receipt states for the Company's file is not the fingerprint of the file the Company sent. The Company is not bound through a file it did not issue.
    - **Security procedure.** The terms hash and the file fingerprints are a security procedure agreed between the parties for detecting changes or errors, for the purposes of section 10 of the Uniform Electronic Transactions Act and any similar law.
 
-6. **Signature.** The Company adopts as its signature on each agreement the mark "/s/" followed by the Company's legal name, applied under this Confirmation and shown with the name of the person who gave this Confirmation and its date. Either party's software may apply that mark to a copy of the agreement for both parties.
+6. **Signature.** The Company adopts as its signature on each agreement the name of the person giving this Confirmation, signing for the Company. It is applied under this Confirmation and may be shown in a script typeface, or as "/s/" followed by that name, with that person's title and the date of this Confirmation. Either party's software may apply it to a copy of the agreement for both parties.
 
 7. **The Company's File.** The File is the nda-handshake.md sent from the email address, or from an address at the email domain, stated in its confirmation block. The version that applies to a handshake is the one whose fingerprint is recorded in that handshake.
 

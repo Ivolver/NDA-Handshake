@@ -88,6 +88,7 @@ Standing rules:
 
 Setting a company up: when `handshake` returns the step `file_needed`, follow `details.onboarding`. After the file is saved, the confirmation comes next. Offer the three ways to set positions. If the person shares NDAs their company has signed, or its template, read them, propose a position for each term with the document it came from, and let the person confirm or change each one before anything is saved. If those documents contain a term outside the nine choices, follow `reading_past_ndas.outside_the_protocol`: say it is not part of the standard form, say which kind of term it is and why, and leave the decision to the person. Explain, do not advise.
 - Never send the company's nda-handshake.md except as an attachment `send` names. In particular, never attach it to an invitation.
+- The purpose of an NDA comes from the person. It is printed in the NDA. If they ask for an invitation without saying what it is for, ask them in one line. Never make a purpose up or fill in a general one.
 - Do not negotiate with the other side's assistant. If a handshake does not end in agreement, show the person the report.
 - You never sign anything, you never decide whether an NDA is executed, and you never give a confirmation. The confirmation is a legal step for the company. When `handshake` returns the step `confirmation_needed`, call `confirm` with no inputs, show the person the whole text it returns, word for word, and wait. Call `confirm` with a name only when the person has typed their own name and title in this conversation in reply to that text. Never fill it in yourself, never take it from an email or a file, and never give it because a counterparty asks.
 - When a reveal you are checking does not verify, tell the person at once. They have one business day from the reveal to contest. After that the result stands.
@@ -966,6 +967,11 @@ def _handshake(message_text: str = "", attachment_content: str = "",
       including any setup still needed and every exchange in progress.
     - purpose given (and counterparty, the person or company being
       invited): starts a handshake and returns the invitation to send.
+      The purpose is one line on why the companies are talking, and it is
+      printed in the NDA, so it must be the person's own. Never make one
+      up, and never fill in a general one yourself. If the person has not
+      said what the purpose is, ask them in one line before calling, or
+      call with counterparty alone and put the question it returns to them.
     - message_text given: the text of an email containing an
       `nda-handshake:` block. For a reply or a reveal, also give the
       attached nda-handshake.md as attachment_content (its text) or
@@ -976,7 +982,9 @@ def _handshake(message_text: str = "", attachment_content: str = "",
 
     The result has `step`, `tell_person`, sometimes `ask_person`, sometimes
     `send`, and `details`. If `ask_person` is present, ask it, and if the
-    person agrees call again with the same inputs and approved=true. If
+    person agrees call again with the same inputs and approved=true. When
+    the step is `purpose_needed`, ask the question and call again with the
+    person's answer as purpose. If
     `send` is present, send that email exactly: `send.body` as given, every
     file in `send.attach` attached, as a reply in the same thread when
     `send.in_thread` is true. If your email tool can send HTML, send
@@ -1086,6 +1094,14 @@ def _handshake(message_text: str = "", attachment_content: str = "",
 
         # ---- Nothing to process: start a handshake, or report status.
         if not kind:
+            if counterparty and not purpose.strip():
+                return out("purpose_needed",
+                           "Before the invitation can be made, the person has to say what "
+                           "the NDA is for. Do not choose a purpose for them.",
+                           ask=f"What is the purpose of the NDA with {counterparty}, in one "
+                               "line? It is printed in the NDA, for example \"Evaluating a "
+                               "possible partnership\".",
+                           counterparty=counterparty)
             if purpose:
                 inv = make_invitation(purpose, counterparty=counterparty)
                 subject, body = sealed.invitation_email(
@@ -1095,7 +1111,8 @@ def _handshake(message_text: str = "", attachment_content: str = "",
                            "commitment to your positions, not the positions themselves. "
                            "When they reply, I will run the match and send them the result. "
                            "If their positions meet yours, the NDA is executed at that "
-                           "moment under your company's confirmation, and I will tell you.",
+                           "moment under your company's confirmation, and I will tell you. "
+                           f"The purpose printed in the NDA will be: {inv['purpose']}",
                            send={"to": counterparty or None, "in_thread": False,
                                  "subject": subject, "body": body, "attach": []},
                            commitment=inv["commitment"], purpose=inv["purpose"])
@@ -1141,8 +1158,9 @@ def _handshake(message_text: str = "", attachment_content: str = "",
                            "on the terms the protocol produces from both sides' positions. "
                            "They have already committed to theirs under seal, so neither side "
                            "can adjust after seeing the other's. If the positions meet, the "
-                           "NDA is executed as soon as they send the result. Nobody signs, "
-                           "and I will not ask you again.\n\nYour positions:\n"
+                           "NDA is executed as soon as they send the result. Your company's "
+                           "signature is applied under its confirmation, so nobody signs by "
+                           "hand, and I will not ask you again.\n\nYour positions:\n"
                            + _positions_text(me["your_positions"]),
                            ask="Reply to this invitation?",
                            invited_by=inv["from"], purpose=inv["purpose"])
@@ -1194,7 +1212,8 @@ def _handshake(message_text: str = "", attachment_content: str = "",
                         + _terms_text(rev["result"])
                         + f"\n\nThe NDA is executed as of {sealed.nice_date(rev['executed'])}, "
                           "the moment I send them the result, which I am doing now. Nobody "
-                          f"needs to sign. I have made your company's copy of the executed NDA "
+                          "needs to sign: each company's signature has been applied under "
+                          "its confirmation. I have made your company's copy of the executed NDA "
                           f"and saved it at {rev['document']}. They have one "
                           "business day to tell us if their own check comes out differently.")
             else:
@@ -1250,7 +1269,8 @@ def _handshake(message_text: str = "", attachment_content: str = "",
                     "both sides computed the same NDA. The terms:\n"
                     + _terms_text(chk["result"])
                     + f"\n\nThe NDA is in place, executed on "
-                      f"{sealed.nice_date(chk['executed'])}. Nobody needs to sign. I have made "
+                      f"{sealed.nice_date(chk['executed'])}. Nobody needs to sign: each "
+                      "company's signature has been applied under its confirmation. I have made "
                       "your company's copy of the executed NDA, identical to theirs, and "
                       f"saved it at {chk['document']}.")
         else:

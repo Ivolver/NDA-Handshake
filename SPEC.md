@@ -288,12 +288,15 @@ words. If none applies, the field reads "None."
 - **Cover Page wording.** The Cover Page uses the form's own field text.
   Only the blanks are filled, and changes use the standard change text
   above. The Effective Date is the date the NDA is executed. Each
-  company's signature line carries the mark it adopted in its
-  confirmation, "/s/" and its legal name, with the person and date of the
-  confirmation beneath. Software may also show the name of the person who
-  gave the confirmation in a script typeface above the mark. That is
-  presentation only. It is not part of the mark and changes nothing about
-  how the NDA was executed.
+  company's signature block carries the signature it adopted in its
+  confirmation: the name of the person who gave the confirmation, signing
+  for the company, shown in a script typeface or as "/s/" and that name,
+  with the person's name, title and the date of the confirmation beneath.
+  A company whose confirmation was given under an earlier text adopted
+  "/s/" and its legal name instead, and its block carries that mark with
+  the person and date of the confirmation beneath. How a signature is
+  drawn is presentation and changes nothing about how the NDA was
+  executed.
 - **Confidentiality of the completed Cover Page.** Under the form, the
   information on a completed Cover Page is itself Confidential Information.
   A company may publish its own `nda-handshake.md`, but not a completed
@@ -321,17 +324,20 @@ words. In short, the person giving it:
 - represents that they have authority to bind the company to NDAs;
 - agrees to how an NDA is formed in the sealed exchange, including the
   one-business-day check;
-- adopts, as the company's signature on each NDA, the mark "/s/" followed
-  by the company's legal name, and agrees that either company's software
-  may apply it to a copy of the NDA for both;
+- adopts, as the company's signature on each NDA, the name of the person
+  giving the confirmation, signing for the company, and agrees that
+  either company's software may apply it to a copy of the NDA for both;
 - agrees that a counterparty may rely on the confirmation.
 
 The fingerprint of the confirmation text for this version is
-`8d77b7df19f0f72c8227ca1dbb0b6d8d0a1996b217881c4b0f70418812bac580` (SHA-256 of the text with LF
-line endings). A confirmation given under the earlier text, fingerprint
-`1ef05804d30038833d80240c40636c41f2e207cd87526e919a93ea4150e6e096`, stays valid. The only difference is that
-the earlier text also said a copy of each NDA would be sent to the
-company's notices address.
+`1350c0e3525d32332727d85a2583e61f8d0e7ee92cfb965ef1b768261ff8aae8` (SHA-256 of the text with LF
+line endings). A confirmation given under either earlier text stays valid:
+`8d77b7df19f0f72c8227ca1dbb0b6d8d0a1996b217881c4b0f70418812bac580` and
+`1ef05804d30038833d80240c40636c41f2e207cd87526e919a93ea4150e6e096`. Both earlier texts made the
+company's signature "/s/" followed by its legal name, and an NDA shows
+that mark for a company still confirmed under one of them. The earliest
+also said a copy of each NDA would be sent to the company's notices
+address.
 
 **How it is given.** The person reads the whole text and types their own
 name and title. Software records that in the file's `confirmation` block

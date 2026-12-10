@@ -11,10 +11,12 @@ anything. Each company is shown with the electronic execution statement it
 adopted as its signature in its standing confirmation. An ordinary draft,
 made with no handshake, gets signature lines for people instead.
 
-Above each company's mark, an executed NDA shows the name of the person
-who gave that company's confirmation, drawn in a script typeface. This is
-presentation only. The mark the company adopted stays as it is, and the
-line beneath still says who gave the confirmation and when.
+The signature each company adopted in its confirmation is the name of the
+person who gave that confirmation, signing for the company. An executed NDA
+shows it in a script typeface inside a small frame, with the handshake's ID
+beneath and the person's name, title and confirmation date under that. A
+company whose confirmation was given under an earlier text adopted "/s/" and
+its legal name instead, and its block shows that mark, as it always did.
 
 Requires python-docx (pip install python-docx). The script name also needs
 Pillow (pip install pillow); without it the document is made without one.
@@ -161,19 +163,26 @@ def party_line(p):
 
 NOT_EXECUTED = "Not executed. This copy was made outside a completed handshake."
 
-# The typeface a confirming person's name is drawn in above the company's
-# mark. Allura, under the SIL Open Font License: see forms/signature/OFL.txt.
-SCRIPT_FONT = os.path.join(HERE, "forms", "signature", "Allura-Regular.ttf")
+# The typeface a confirming person's name is drawn in. Homemade Apple, under
+# the Apache License 2.0: see forms/signature/LICENSE.txt.
+SCRIPT_FONT = os.path.join(HERE, "forms", "signature", "HomemadeApple-Regular.ttf")
 SCRIPT_COVERAGE = os.path.join(HERE, "forms", "signature", "coverage.json")
-SCRIPT_INK = (27, 42, 94)        # dark blue-black, like pen ink
-SCRIPT_HEIGHT = 0.46             # inches on the page
-SCRIPT_MAX_WIDTH = 2.85          # inches: stays inside its column
+SCRIPT_INK = (17, 17, 24)        # near black, like pen ink
+SCRIPT_HEIGHT = 0.30             # inches on the page
+SCRIPT_MAX_WIDTH = 2.55          # inches: stays inside its column and frame
+FRAME_BLUE = "2962AA"            # the frame around a signature, and its small print
+FRAME_LABEL = "Signed with NDA Handshake"
 
 
 def confirming_name(confirmed_by):
     """The person's name from "Name, Title", as it was typed at confirmation."""
     name = " ".join((confirmed_by or "").split(",")[0].split())
     return name if 0 < len(name) <= 60 else ""
+
+
+def confirming_title(confirmed_by):
+    """The person's title from "Name, Title"."""
+    return " ".join(",".join((confirmed_by or "").split(",")[1:]).split())
 
 
 def _script_can_draw(text):
@@ -202,6 +211,8 @@ def script_name_image(name):
         font = ImageFont.truetype(SCRIPT_FONT, 200)
     except (ImportError, OSError):
         return None
+    # This typeface joins its words closely, so they are set a little apart.
+    name = name.replace(" ", "  ")
     left, top, right, bottom = font.getbbox(name)
     pad = 24
     width, height = right - left + 2 * pad, bottom - top + 2 * pad
@@ -224,9 +235,12 @@ def execution_lines(party, mark, by_hand=False):
 
     by_hand is for an ordinary draft: a signature line for a person.
     Otherwise mark holds the date the NDA was executed and the details of
-    the company's standing confirmation, and the lines carry the mark the
-    company adopted as its signature in that confirmation: "/s/" and its
-    legal name. With no mark, the copy says it is not executed.
+    the company's standing confirmation. Under the current confirmation
+    text the signature is the confirming person's name, shown in a frame
+    above these lines, and the lines give the name, the title and the
+    confirmation. Under an earlier text the signature is "/s/" and the
+    company's legal name, and the lines carry it. With no mark, the copy
+    says it is not executed.
     """
     if by_hand:
         return ["Signature:  " + "_" * 22,
@@ -238,6 +252,19 @@ def execution_lines(party, mark, by_hand=False):
         return ["Signature:  " + NOT_EXECUTED, "Applied under its NDA Handshake Confirmation",
                 "Confirmation given by:  ",
                 "Notice Address:  " + party["notice_email"], "Date:  "]
+    if mark.get("mark") == "person":
+        # The current confirmation text: the signature is the confirming
+        # person's name, shown in the frame above these lines.
+        under = "Signed under its NDA Handshake Confirmation of " + (
+            mark.get("confirmation_date") or "")
+        if mark.get("exception_by"):
+            under += (", and a One-Deal Exception approved by " + mark["exception_by"]
+                      + " on " + (mark.get("exception_date") or ""))
+        return ["Name:  " + confirming_name(mark.get("confirmed_by")),
+                "Title:  " + confirming_title(mark.get("confirmed_by")),
+                under,
+                "Notice Address:  " + party["notice_email"],
+                "Date:  " + (mark.get("date") or "")]
     if mark.get("exception_by"):
         return ["Signature:  /s/ " + party["legal_name"],
                 "Applied under its NDA Handshake Confirmation and a One-Deal Exception",
@@ -260,20 +287,40 @@ def signature_block(doc, parties, signing=None, by_hand=False):
     grey = RGBColor(0x55, 0x55, 0x55)
     lines = [execution_lines(p, (signing or {}).get(p["legal_name"]), by_hand)
              for p in parties]
-    # For an executed NDA, the confirming person's name in script, above
-    # the company's mark. Never on a draft or an unexecuted copy.
-    names = [None if by_hand else script_name_image(confirming_name(
-        ((signing or {}).get(p["legal_name"]) or {}).get("confirmed_by")))
-        for p in parties]
-    scripted = any(names)
+    # For an executed NDA, each company's signature row. Never on a draft
+    # or an unexecuted copy.
+    marks = [None if by_hand else (signing or {}).get(p["legal_name"]) for p in parties]
+    names = [script_name_image(confirming_name((m or {}).get("confirmed_by")))
+             for m in marks]
+    framed = [bool(m) and m.get("mark") == "person" for m in marks]
+    scripted = any(names) or any(framed)
     rows = [
         ([f"PARTY {i}" for i in (1, 2)], dict(size=8.5, color=grey)),
         ([p["legal_name"].upper() for p in parties], dict(bold=True)),
         ([party_line(p) for p in parties], dict(size=9.5)),
-    ] + ([(names, dict(before=10, picture=True))] if scripted else []) + [
-        ([column[0] for column in lines], dict(before=2 if scripted else 12)),
+    ] + ([(list(zip(names, framed, marks)), dict(before=10, picture=True))]
+         if scripted else []) + [
+        ([column[0] for column in lines], dict(before=4 if scripted else 12)),
     ] + [([column[i] for column in lines], {}) for i in range(1, 5)]
     table = doc.add_table(rows=0, cols=2)
+    blue = RGBColor.from_string(FRAME_BLUE)
+
+    def in_frame(para):
+        """A blue rule down the left of a paragraph: the frame of a signature."""
+        borders = _el("w:pBdr")
+        borders.append(_el("w:left", **{"w:val": "single", "w:sz": "10", "w:space": "6",
+                                        "w:color": FRAME_BLUE}))
+        para._p.get_or_add_pPr().append(borders)
+        para.paragraph_format.left_indent = Inches(0.1)
+        para.paragraph_format.keep_with_next = True
+        return para
+
+    def small_print(para, text):
+        run = para.add_run(text)
+        run.font.size = Pt(6.5)
+        run.font.name = "Arial"
+        run.font.color.rgb = blue
+
     for index, (texts, fmt) in enumerate(rows):
         row = table.add_row()
         row._tr.get_or_add_trPr().append(_el("w:cantSplit"))
@@ -282,10 +329,22 @@ def signature_block(doc, parties, signing=None, by_hand=False):
             # Keep the whole block on one page.
             para.paragraph_format.keep_with_next = index < len(rows) - 1
             if fmt.get("picture"):
-                if text:
-                    png, wide, tall = text
+                image, frame, mark = text
+                if frame:
+                    # The signature the company adopted: the confirming
+                    # person's name, in script, or "/s/" and the name where
+                    # the script cannot be drawn.
+                    small_print(in_frame(para), FRAME_LABEL)
+                    para = in_frame(tight(cell.add_paragraph()))
+                    if not image:
+                        para.add_run("/s/ " + (confirming_name(mark.get("confirmed_by"))
+                                               or (mark.get("confirmed_by") or "")))
+                if image:
+                    png, wide, tall = image
                     para.add_run().add_picture(io.BytesIO(png), width=Inches(wide),
                                                height=Inches(tall))
+                if frame and mark.get("id"):
+                    small_print(in_frame(tight(cell.add_paragraph())), mark["id"])
                 continue
             run = para.add_run(text)
             run.bold = fmt.get("bold", False)
